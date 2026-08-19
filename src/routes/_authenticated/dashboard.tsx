@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
+
 import {
   Copy,
   FileText,
@@ -90,11 +90,7 @@ function formatDate(value: string) {
 function DashboardPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const fetchResumes = useServerFn(listResumes);
-  const create = useServerFn(createResume);
-  const update = useServerFn(updateResume);
-  const duplicate = useServerFn(duplicateResume);
-  const remove = useServerFn(deleteResume);
+ 
 
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<SortKey>("updated");
@@ -102,16 +98,15 @@ function DashboardPage() {
   const [renameValue, setRenameValue] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<ResumeRow | null>(null);
 
-  const resumesQuery = useQuery({
-    queryKey: ["resumes"],
-    queryFn: () => fetchResumes(),
-  });
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["resumes"] });
 
-  const createMutation = useMutation({
-    mutationFn: (template?: TemplateId) =>
-      create({ data: { title: "Untitled resume", template: template ?? "modern" } }),
+ const createMutation = useMutation({
+  mutationFn: (template?: TemplateId) =>
+    createResume({
+      title: "Untitled resume",
+      template: template ?? "modern",
+    }),
     onSuccess: (row) => {
       invalidate();
       navigate({ to: "/builder/$resumeId", params: { resumeId: row.id } });
@@ -138,7 +133,8 @@ function DashboardPage() {
 
 
   const renameMutation = useMutation({
-    mutationFn: (input: { id: string; title: string }) => update({ data: input }),
+    mutationFn: (input: { id: string; title: string }) =>
+  updateResume(input),
     onSuccess: () => {
       invalidate();
       setRenameTarget(null);
@@ -147,8 +143,8 @@ function DashboardPage() {
     onError: (error: Error) => toast.error(error.message || "Rename failed."),
   });
 
-  const duplicateMutation = useMutation({
-    mutationFn: (id: string) => duplicate({ data: { id } }),
+const duplicateMutation = useMutation({
+  mutationFn: (id: string) => duplicateResume(id),
     onSuccess: () => {
       invalidate();
       toast.success("Resume duplicated");
@@ -157,7 +153,7 @@ function DashboardPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => remove({ data: { id } }),
+  mutationFn: (id: string) => deleteResume(id),
     onSuccess: () => {
       invalidate();
       setDeleteTarget(null);

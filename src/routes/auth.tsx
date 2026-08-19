@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
+
 import { useSession } from "@/hooks/use-session";
 
 type Mode = "signin" | "signup" | "forgot";
@@ -103,21 +103,26 @@ function AuthPage() {
     }
   });
 
-  const signInWithGoogle = async () => {
-    setBusy(true);
-    try {
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
-      });
-      if (result.error) throw new Error(String(result.error));
-      if (result.redirected) return;
-      navigate({ to: "/dashboard" });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Google sign-in failed.");
-    } finally {
-      setBusy(false);
-    }
-  };
+ const signInWithGoogle = async () => {
+  setBusy(true);
+
+  try {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/dashboard`,
+      },
+    });
+
+    if (error) throw error;
+  } catch (error) {
+    toast.error(
+      error instanceof Error ? error.message : "Google sign-in failed."
+    );
+  } finally {
+    setBusy(false);
+  }
+};
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">

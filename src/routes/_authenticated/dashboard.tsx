@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Copy,
   FileText,
@@ -90,6 +90,12 @@ function formatDate(value: string) {
 function DashboardPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const fetchResumes = useServerFn(listResumes);
+
+const resumesQuery = useQuery({
+  queryKey: ["resumes"],
+  queryFn: () => fetchResumes(),
+});
  
 
   const [search, setSearch] = useState("");
